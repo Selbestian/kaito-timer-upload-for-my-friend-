@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaito的陪伴时间</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#60A5FA',
+            accent: '#1E40AF',
+            background: 'rgba(59, 130, 246, 0.5)',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'bounce-slow': 'bounce 2s infinite',
+            'fade-in': 'fadeIn 0.5s ease-in-out',
+            'fade-out': 'fadeOut 0.5s ease-in-out',
+            'scale-in': 'scaleIn 0.3s ease-in-out',
+            'float': 'float 3s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            fadeOut: {
+              '0%': { opacity: '1' },
+              '100%': { opacity: '0' },
+            },
+            scaleIn: {
+              '0%': { transform: 'scale(0)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+          },
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .text-shadow-lg {
+        text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+      }
+      .glow {
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.7);
+      }
+      .glow-lg {
+        box-shadow: 0 0 25px rgba(59, 130, 246, 0.8);
+      }
+      .bg-blur {
+        backdrop-filter: blur(8px);
+      }
+      .circle-progress {
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+      }
+    }
+  </style>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    
+    .background-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      transition: opacity 1s ease-in-out;
+      z-index: -2;
+    }
+    
+    .overlay-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      z-index: -1;
+    }
+    
+    .timer-container {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 0 auto;
+    }
+    
+    .timer-circle {
+      fill: none;
+      stroke: rgba(59, 130, 246, 0.2);
+      stroke-width: 12;
+    }
+    
+    .timer-progress {
+      fill: none;
+      stroke: rgba(59, 130, 246, 0.7);
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease-in-out;
+      filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.8));
+    }
+    
+    .timer-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+    
+    .ice-cream-icon {
+      width: 24px;
+      height: 24px;
+      vertical-align: middle;
+    }
+    
+    .heart-icon {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.5s ease-in-out;
+    }
+    
+    .dialog {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(59, 130, 246, 0.8);
+      color: white;
+      padding: 1.5rem 2rem;
+      border-radius: 1rem;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.5s ease-in-out;
+      max-width: 90%;
+      text-align: center;
+    }
+    
+    .dialog.visible {
+      opacity: 1;
+    }
+    
+    .inventory-item {
+      position: relative;
+      display: inline-block;
+      margin: 0 5px;
+    }
+    
+    .inventory-count {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background-color: rgba(59, 130, 246, 0.9);
+      color: white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    
+    .modal.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .modal-content {
+      background-color: white;
+      padding: 2rem;
+      border-radius: 1rem;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+    
+    .modal.visible .modal-content {
+      transform: scale(1);
+    }
+    
+    .btn {
+      transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    @media (max-width: 640px) {
+      .timer-container {
+        width: 250px;
+        height: 250px;
+      }
+      
+      .timer-text {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-900 min-h-screen">
+  <!-- 背景图片 -->
+  <div class="background-image" style="background-image: url('https://p3-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/d7e3804d08114a678a38767dd053c1d8.jpg~tplv-a9rns2rl98-24:720:720.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=8a172a1a&x-expires=1773318006&x-signature=ZJ%2Fd5dfyICK5ZwQfebpeGkVNfis%3D');"></div>
+  <div class="overlay-image" style="background-image: url('https://p3-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/363f7cc7cc784ce8ba0a0057a78fdb03.jpg~tplv-a9rns2rl98-24:720:720.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=8a172a1a&x-expires=1773318006&x-signature=2Z7LofiAnDZT6QwztwUQ%2BV7vwZY%3D');"></div>
+  
+  <!-- 顶部导航 -->
+  <header class="p-4 flex justify-end items-center">
+    <div class="flex items-center space-x-4">
+      <!-- 背包 -->
+      <div class="relative cursor-pointer" id="inventory-btn">
+        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-opacity-30 transition-all">
+          <i class="fa fa-briefcase text-white text-xl"></i>
+        </div>
+        <div class="inventory-count" id="ice-cream-count">0</div>
+      </div>
+      
+      <!-- 注册按钮 -->
+      <button id="register-btn" class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-opacity-30 transition-all">
+        <i class="fa fa-user-plus text-white text-xl"></i>
+      </button>
+      
+      <!-- 登录按钮 -->
+      <button id="login-btn" class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-opacity-30 transition-all">
+        <i class="fa fa-sign-in text-white text-xl"></i>
+      </button>
+    </div>
+  </header>
+  
+  <!-- 主内容 -->
+  <main class="container mx-auto px-4 py-8 flex flex-col items-center">
+    <!-- 标题 -->
+    <h1 class="text-4xl md:text-5xl font-bold text-white mb-8 text-shadow-lg animate-float">Kaito的陪伴时间</h1>
+    
+    <!-- 计时器 -->
+    <div class="timer-container mb-8">
+      <svg width="100%" height="100%" class="circle-progress">
+        <circle class="timer-circle" cx="50%" cy="50%" r="130"></circle>
+        <circle class="timer-progress" cx="50%" cy="50%" r="130" id="progress-circle" stroke-dasharray="816.814" stroke-dashoffset="0"></circle>
+      </svg>
+      <div class="timer-text" id="timer-text">25:00</div>
+    </div>
+    
+    <!-- 控制区域 -->
+    <div class="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-4 mb-8">
+      <!-- 时间选择 -->
+      <div class="relative">
+        <select id="time-select" class="bg-white bg-opacity-20 text-white px-4 py-2 rounded-lg backdrop-blur-sm appearance-none pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="3">3分钟</option>
+          <option value="5">5分钟</option>
+          <option value="10">10分钟</option>
+          <option value="15">15分钟</option>
+          <option value="20">20分钟</option>
+          <option value="25" selected>25分钟</option>
+          <option value="30">30分钟</option>
+          <option value="45">45分钟</option>
+          <option value="60">60分钟</option>
+          <option value="90">90分钟</option>
+          <option value="120">120分钟</option>
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white">
+          <i class="fa fa-chevron-down"></i>
+        </div>
+      </div>
+      
+      <!-- 开始/暂停按钮 -->
+      <button id="start-btn" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg flex items-center justify-center space-x-2 glow hover:glow-lg transition-all">
+        <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4496ded869f749c09c4b8417008c4d13~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305266&x-signature=%2FbnV9AupNYVE5p5Kg9ABPCHA1Z0%3D" alt="冰棍" class="ice-cream-icon">
+        <span>开始专注</span>
+      </button>
+      
+      <!-- 重置按钮 -->
+      <button id="reset-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-6 py-2 rounded-lg backdrop-blur-sm transition-all">
+        重置
+      </button>
+    </div>
+    
+    <!-- 投喂按钮 -->
+    <button id="feed-btn" class="bg-blue-500 hover:bg-blue-600 text-white px-8 py-3 rounded-lg glow hover:glow-lg transition-all text-lg font-medium">
+      投喂？
+    </button>
+  </main>
+  
+  <!-- 对话框 -->
+  <div class="dialog" id="reward-dialog">
+    <p class="text-xl font-medium mb-4">Master、お疲れ様です！</p>
+    <div class="flex items-center justify-center space-x-2">
+      <span>获得奖励：</span>
+      <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4496ded869f749c09c4b8417008c4d13~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305266&x-signature=%2FbnV9AupNYVE5p5Kg9ABPCHA1Z0%3D" alt="冰棍" class="ice-cream-icon">
+      <span id="reward-count">1</span>
+    </div>
+  </div>
+  
+  <div class="dialog" id="feed-dialog">
+    <p class="text-xl font-medium">Master、iceは美味しい！</p>
+  </div>
+  
+  <!-- 爱心动画容器 -->
+  <div id="hearts-container"></div>
+  
+  <!-- 注册模态框 -->
+  <div class="modal" id="register-modal">
+    <div class="modal-content">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">注册账号</h2>
+      <form id="register-form">
+        <div class="mb-4">
+          <label for="register-username" class="block text-gray-700 mb-2">用户名</label>
+          <input type="text" id="register-username" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div class="mb-4">
+          <label for="register-password" class="block text-gray-700 mb-2">密码</label>
+          <input type="password" id="register-password" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div class="flex justify-end space-x-2">
+          <button type="button" class="close-modal px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-all">取消</button>
+          <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all">注册</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <!-- 登录模态框 -->
+  <div class="modal" id="login-modal">
+    <div class="modal-content">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">登录账号</h2>
+      <form id="login-form">
+        <div class="mb-4">
+          <label for="login-username" class="block text-gray-700 mb-2">用户名</label>
+          <input type="text" id="login-username" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div class="mb-4">
+          <label for="login-password" class="block text-gray-700 mb-2">密码</label>
+          <input type="password" id="login-password" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div class="flex justify-end space-x-2">
+          <button type="button" class="close-modal px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-all">取消</button>
+          <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all">登录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <!-- 背包模态框 -->
+  <div class="modal" id="inventory-modal">
+    <div class="modal-content">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">背包</h2>
+      <div class="flex items-center justify-center space-x-4 mb-4">
+        <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4496ded869f749c09c4b8417008c4d13~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305266&x-signature=%2FbnV9AupNYVE5p5Kg9ABPCHA1Z0%3D" alt="冰棍" class="w-16 h-16">
+        <span class="text-2xl font-bold" id="inventory-count">0</span>
+      </div>
+      <div class="text-center text-gray-600 mb-4">
+        <p>蓝色冰棍</p>
+        <p class="text-sm">通过完成专注时间获得</p>
+      </div>
+      <div class="flex justify-center">
+        <button class="close-modal px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all">关闭</button>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // DOM元素
+    const backgroundImage = document.querySelector('.background-image');
+    const overlayImage = document.querySelector('.overlay-image');
+    const timerText = document.getElementById('timer-text');
+    const progressCircle = document.getElementById('progress-circle');
+    const startBtn = document.getElementById('start-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const timeSelect = document.getElementById('time-select');
+    const feedBtn = document.getElementById('feed-btn');
+    const rewardDialog = document.getElementById('reward-dialog');
+    const feedDialog = document.getElementById('feed-dialog');
+    const rewardCount = document.getElementById('reward-count');
+    const iceCreamCount = document.getElementById('ice-cream-count');
+    const heartsContainer = document.getElementById('hearts-container');
+    const registerBtn = document.getElementById('register-btn');
+    const loginBtn = document.getElementById('login-btn');
+    const inventoryBtn = document.getElementById('inventory-btn');
+    const registerModal = document.getElementById('register-modal');
+    const loginModal = document.getElementById('login-modal');
+    const inventoryModal = document.getElementById('inventory-modal');
+    const registerForm = document.getElementById('register-form');
+    const loginForm = document.getElementById('login-form');
+    const inventoryCount = document.getElementById('inventory-count');
+    const closeModalBtns = document.querySelectorAll('.close-modal');
+    
+    // 计时器状态
+    let timer = {
+      currentTime: 25 * 60, // 秒
+      totalTime: 25 * 60,   // 秒
+      isRunning: false,
+      selectedTime: 25,     // 分钟
+      interval: null
+    };
+    
+    // 用户数据
+    let user = {
+      isLoggedIn: false,
+      username: '',
+      iceCreamCount: 0
+    };
+    
+    // 初始化
+    function init() {
+      // 加载用户数据
+      loadUserData();
+      
+      // 更新冰棍数量显示
+      updateIceCreamCount();
+      
+      // 设置初始计时器
+      updateTimerDisplay();
+      
+      // 事件监听
+      startBtn.addEventListener('click', toggleTimer);
+      resetBtn.addEventListener('click', resetTimer);
+      timeSelect.addEventListener('change', changeTime);
+      feedBtn.addEventListener('click', feed);
+      registerBtn.addEventListener('click', () => openModal(registerModal));
+      loginBtn.addEventListener('click', () => openModal(loginModal));
+      inventoryBtn.addEventListener('click', () => openModal(inventoryModal));
+      registerForm.addEventListener('submit', handleRegister);
+      loginForm.addEventListener('submit', handleLogin);
+      
+      // 关闭模态框
+      closeModalBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.modal').forEach(modal => {
+            closeModal(modal);
+          });
+        });
+      });
+      
+      // 点击模态框背景关闭
+      document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            closeModal(modal);
+          }
+        });
+      });
+    }
+    
+    // 更新计时器显示
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timer.currentTime / 60);
+      const seconds = timer.currentTime % 60;
+      timerText.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      
+      // 更新进度环
+      const circumference = 2 * Math.PI * 130;
+      const offset = circumference - (timer.currentTime / timer.totalTime) * circumference;
+      progressCircle.style.strokeDashoffset = offset;
+    }
+    
+    // 切换计时器状态
+    function toggleTimer() {
+      if (timer.isRunning) {
+        pauseTimer();
+        startBtn.innerHTML = '<img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4496ded869f749c09c4b8417008c4d13~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305266&x-signature=%2FbnV9AupNYVE5p5Kg9ABPCHA1Z0%3D" alt="冰棍" class="ice-cream-icon"><span>继续专注</span>';
+      } else {
+        startTimer();
+        startBtn.innerHTML = '<i class="fa fa-pause mr-2"></i><span>暂停专注</span>';
+      }
+    }
+    
+    // 开始计时器
+    function startTimer() {
+      timer.isRunning = true;
+      timer.interval = setInterval(() => {
+        timer.currentTime--;
+        updateTimerDisplay();
+        
+        if (timer.currentTime <= 0) {
+          completeTimer();
+        }
+      }, 1000);
+    }
+    
+    // 暂停计时器
+    function pauseTimer() {
+      timer.isRunning = false;
+      clearInterval(timer.interval);
+    }
+    
+    // 重置计时器
+    function resetTimer() {
+      pauseTimer();
+      timer.currentTime = timer.selectedTime * 60;
+      updateTimerDisplay();
+      startBtn.innerHTML = '<img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4496ded869f749c09c4b8417008c4d13~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305266&x-signature=%2FbnV9AupNYVE5p5Kg9ABPCHA1Z0%3D" alt="冰棍" class="ice-cream-icon"><span>开始专注</span>';
+    }
+    
+    // 更改时间
+    function changeTime() {
+      timer.selectedTime = parseInt(timeSelect.value);
+      timer.currentTime = timer.selectedTime * 60;
+      timer.totalTime = timer.selectedTime * 60;
+      updateTimerDisplay();
+    }
+    
+    // 完成计时器
+    function completeTimer() {
+      pauseTimer();
+      
+      // 计算奖励
+      const reward = Math.floor(timer.selectedTime / 3);
+      user.iceCreamCount += reward;
+      
+      // 显示奖励对话框
+      rewardCount.textContent = reward;
+      rewardDialog.classList.add('visible');
+      
+      // 更新冰棍数量显示
+      updateIceCreamCount();
+      
+      // 保存用户数据
+      saveUserData();
+      
+      // 3秒后隐藏对话框
+      setTimeout(() => {
+        rewardDialog.classList.remove('visible');
+      }, 3000);
+      
+      // 重置计时器
+      resetTimer();
+    }
+    
+    // 投喂
+    function feed() {
+      if (user.iceCreamCount <= 0) {
+        alert('没有足够的冰棍！');
+        return;
+      }
+      
+      // 减少冰棍数量
+      user.iceCreamCount--;
+      
+      // 更新冰棍数量显示
+      updateIceCreamCount();
+      
+      // 保存用户数据
+      saveUserData();
+      
+      // 显示爱心动画
+      createHearts();
+      
+      // 显示第二张背景图
+      overlayImage.style.opacity = '1';
+      
+      // 显示对话框
+      feedDialog.classList.add('visible');
+      
+      // 5秒后恢复
+      setTimeout(() => {
+        overlayImage.style.opacity = '0';
+        feedDialog.classList.remove('visible');
+      }, 5000);
+    }
+    
+    // 创建爱心动画
+    function createHearts() {
+      // 清空容器
+      heartsContainer.innerHTML = '';
+      
+      // 创建10个爱心
+      for (let i = 0; i < 10; i++) {
+        const heart = document.createElement('img');
+        heart.src = 'https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/af1f9912d0f54f1c87b743f47f845eb4~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260305202006A9BE4058CAEDDEE354C2&rrcfp=f06b921b&x-expires=1775305277&x-signature=yUqOSrzU%2FWb2tE0DzTmmoSYWARQ%3D';
+        heart.className = 'heart-icon';
+        
+        // 随机位置
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * window.innerHeight;
+        
+        heart.style.left = `${x}px`;
+        heart.style.top = `${y}px`;
+        
+        // 添加到容器
+        heartsContainer.appendChild(heart);
+        
+        // 延迟显示
+        setTimeout(() => {
+          heart.style.opacity = '1';
+          heart.style.transform = 'scale(1)';
+          
+          // 动画
+          setTimeout(() => {
+            heart.style.opacity = '0';
+            heart.style.transform = 'scale(0) translateY(-50px)';
+          }, 1000);
+        }, i * 100);
+      }
+    }
+    
+    // 更新冰棍数量显示
+    function updateIceCreamCount() {
+      iceCreamCount.textContent = user.iceCreamCount;
+      inventoryCount.textContent = user.iceCreamCount;
+    }
+    
+    // 打开模态框
+    function openModal(modal) {
+      modal.classList.add('visible');
+    }
+    
+    // 关闭模态框
+    function closeModal(modal) {
+      modal.classList.remove('visible');
+    }
+    
+    // 处理注册
+    function handleRegister(e) {
+      e.preventDefault();
+      
+      const username = document.getElementById('register-username').value;
+      const password = document.getElementById('register-password').value;
+      
+      // 检查用户名是否已存在
+      const users = JSON.parse(localStorage.getItem('users') || '{}');
+      if (users[username]) {
+        alert('用户名已存在！');
+        return;
+      }
+      
+      // 创建新用户
+      users[username] = {
+        password,
+        iceCreamCount: 0
+      };
+      
+      // 保存用户数据
+      localStorage.setItem('users', JSON.stringify(users));
+      
+      // 自动登录
+      user.isLoggedIn = true;
+      user.username = username;
+      user.iceCreamCount = 0;
+      
+      // 保存当前用户
+      localStorage.setItem('currentUser', username);
+      
+      // 更新界面
+      updateIceCreamCount();
+      
+      // 关闭模态框
+      closeModal(registerModal);
+      
+      // 重置表单
+      registerForm.reset();
+      
+      alert('注册成功！');
+    }
+    
+    // 处理登录
+    function handleLogin(e) {
+      e.preventDefault();
+      
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+      
+      // 获取用户数据
+      const users = JSON.parse(localStorage.getItem('users') || '{}');
+      
+      // 验证用户
+      if (!users[username] || users[username].password !== password) {
+        alert('用户名或密码错误！');
+        return;
+      }
+      
+      // 更新用户数据
+      user.isLoggedIn = true;
+      user.username = username;
+      user.iceCreamCount = users[username].iceCreamCount;
+      
+      // 保存当前用户
+      localStorage.setItem('currentUser', username);
+      
+      // 更新界面
+      updateIceCreamCount();
+      
+      // 关闭模态框
+      closeModal(loginModal);
+      
+      // 重置表单
+      loginForm.reset();
+      
+      alert('登录成功！');
+    }
+    
+    // 加载用户数据
+    function loadUserData() {
+      // 获取当前用户
+      const currentUser = localStorage.getItem('currentUser');
+      
+      if (currentUser) {
+        // 获取用户数据
+        const users = JSON.parse(localStorage.getItem('users') || '{}');
+        
+        if (users[currentUser]) {
+          user.isLoggedIn = true;
+          user.username = currentUser;
+          user.iceCreamCount = users[currentUser].iceCreamCount;
+        }
+      }
+    }
+    
+    // 保存用户数据
+    function saveUserData() {
+      if (!user.isLoggedIn) return;
+      
+      // 获取用户数据
+      const users = JSON.parse(localStorage.getItem('users') || '{}');
+      
+      // 更新用户数据
+      if (users[user.username]) {
+        users[user.username].iceCreamCount = user.iceCreamCount;
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+    }
+    
+    // 初始化应用
+    init();
+  </script>
+</body>
+</html>
